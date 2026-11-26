@@ -40,4 +40,14 @@ return [
     |--------------------------------------------------------------------------
     */
     'send_communications' => filter_var(env('REGPLUS_SEND_COMMUNICATIONS', true), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Redirect after successful registration
+    |--------------------------------------------------------------------------
+    |
+    | Used when RegPlus returns no payment link of its own. Empty = thank-you page.
+    |
+    */
+    'payment_link' => env('PAYPAL_PAYMENT_LINK'),
 ];

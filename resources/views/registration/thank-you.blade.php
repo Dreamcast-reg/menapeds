@@ -138,11 +138,9 @@
                 class="md:w-[35%] bg-white p-6 sm:p-8 flex flex-col items-center justify-center border-t md:border-t-0 md:border-l border-gray-200 shadow-[inset_10px_0_20px_-15px_rgba(0,0,0,0.05)]">
 
                 <!-- Event Banner Image Placeholder -->
-                <div class="w-full h-32 bg-gray-100 rounded-xl mb-6 overflow-hidden border border-gray-200 relative">
-                    <img src="{{ $eventInfo['media'][0] ?? $eventInfo['banner'] }}"
-                        onerror="this.src='{{ $eventInfo['media'][0] ?? $eventInfo['banner'] }}'"
-                        class="w-full h-full object-cover" alt="Event Banner">
-                    <div class="absolute inset-0 bg-[#00338d]/10"></div>
+                <div class="w-full bg-gray-100 rounded-xl mb-6 overflow-hidden border border-gray-200">
+                    <img src="{{ $eventInfo['banner'] }}" width="6667" height="2500"
+                        class="block w-full h-auto" alt="Event Banner">
                 </div>
 
                 <!-- Buttons -->

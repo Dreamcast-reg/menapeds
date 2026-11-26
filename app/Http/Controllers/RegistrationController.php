@@ -103,7 +103,7 @@ class RegistrationController extends Controller
                 ], 422);
             }
 
-            $paymentLink = $created['order']['paymentLink'] ?? null;
+            $paymentLink = $created['order']['paymentLink'] ?? config('event.payment_link') ?: null;
 
             $attendee->update([
                 'unique_code' => $created['uniqueCode'],
@@ -293,11 +293,11 @@ class RegistrationController extends Controller
             $type = $field['type'] ?? 'text';
 
             $presence = !empty($field['depends_on'])
-                ? "required_if:{$field['depends_on']},{$field['depends_value']}"
-                : (!empty($field['required']) ? 'required' : 'nullable');
+                ? ["required_if:{$field['depends_on']},{$field['depends_value']}", 'nullable']
+                : (!empty($field['required']) ? ['required'] : ['nullable']);
 
             if ($this->isPhoneField($field)) {
-                $rules[$name] = [$presence, 'array'];
+                $rules[$name] = [...$presence, 'array'];
                 $rules["{$name}.country_code"] = ["required_with:{$name}", 'string', 'regex:/^\+\d{1,4}$/'];
                 $rules["{$name}.country_short_code"] = ["required_with:{$name}", 'string', 'size:2'];
                 $rules["{$name}.value"] = ["required_with:{$name}", 'string', 'regex:/^\d{4,15}$/'];
@@ -306,13 +306,13 @@ class RegistrationController extends Controller
                 continue;
             }
 
-            $fieldRules = [$presence];
+            $fieldRules = $presence;
 
             if ($type === 'checkbox' && empty($field['options'])) {
                 $fieldRules = !empty($field['required']) ? ['accepted'] : ['nullable'];
                 $messages["{$name}.accepted"] = 'Please accept: ' . Str::limit($label, 80);
             } elseif (in_array($type, ['select', 'radio'], true) && ($values = $this->optionValues($field))) {
-                $fieldRules = [$presence, Rule::in($values)];
+                $fieldRules = [...$presence, Rule::in($values)];
             } elseif ($type === 'email') {
                 $fieldRules[] = 'email';
             } else {

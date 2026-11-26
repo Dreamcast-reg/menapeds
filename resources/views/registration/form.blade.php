@@ -39,9 +39,9 @@
         <div class="mx-auto w-full max-w-[950px] mt-2 sm:mt-4">
 
             <!-- Event Banner Image -->
-            <div class="w-full overflow-hidden relative aspect-[5333/1667]">
+            <div class="w-full overflow-hidden relative">
                 <img src="{{ $eventBanner }}" alt="{{ $eventInfo['title'] ?? 'Event Banner' }}"
-                    class="h-full w-full object-cover" />
+                    width="6667" height="2500" class="block w-full h-auto" />
             </div>
 
             <!-- Main Form Card Details -->
