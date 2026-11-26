@@ -1,0 +1,126 @@
+name: Deployment of MENAPEDS Summit Registration
+
+# ──────────────────────────────────────────────────────────────
+#  HOW TO USE (for developers):
+#  1. Copy base code into a new blank repo
+#  2. Keep this file at .github/workflows/deploy.yml
+#  3. Set ALL variables in the single env: block below
+#  4. Push to `staging` and `production` branch → project auto-deploys to respective server with desired configurations
+#
+#  First push  → creates DEPLOY_PATH, clones repo, composer update
+#  Next pushes → git pull + composer dump-autoload
+#
+# ──────────────────────────────────────────────────────────────
+
+# Push trigger disabled until DEPLOY_PATH / INSTANCE_ID are set for MENAPEDS.
+# Re-enable with:
+#   push:
+#     branches: [ main ]
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  # ════════════════════════════════════════════════════════════
+  #  SET ALL PROJECT VARIABLES HERE (one place, nothing else
+  #  in this file needs to change)
+  # ════════════════════════════════════════════════════════════
+  INSTANCE_ID: i-031971878a276f340     # Staging → i-0980a8bbd3b6a0be6 | Production → i-031971878a276f340
+  REPO_NAME: manishguptawebcontxt/menapeds   # GitHub repo (org/repo-name)
+  DEPLOY_PATH: /home/live_event/smart-registration/CHANGE-ME-menapeds   # FULL deploy path
+  DEPLOY_USER: live_event    # staging → staging_registration | production → live_event
+  DEPLOY_BRANCH: main               # branch to deploy
+  AWS_REGION: ap-south-1
+  ROLE_ARN: arn:aws:iam::852134384468:role/GitHubActions-SSM-Webcontxt-Github
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configure AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy via SSM
+        run: |
+          set -euo pipefail
+
+          REPO_SSH="git@github.com:${REPO_NAME}.git"
+          echo "Deploying ${REPO_NAME} → ${DEPLOY_PATH} on ${INSTANCE_ID}"
+
+          REMOTE_SCRIPT=$(cat <<EOF
+          git config --global --add safe.directory ${DEPLOY_PATH} || true
+          sudo -u ${DEPLOY_USER} bash -lc '
+            set -e
+            if [ ! -d "${DEPLOY_PATH}/.git" ]; then
+              echo ">>> First deploy: creating folder and cloning ${REPO_SSH}"
+              mkdir -p ${DEPLOY_PATH}
+              git clone --branch ${DEPLOY_BRANCH} --single-branch ${REPO_SSH} ${DEPLOY_PATH}
+            else
+              echo ">>> Existing project: pulling latest code"
+              cd ${DEPLOY_PATH}
+              git fetch origin ${DEPLOY_BRANCH}
+              git reset --hard origin/${DEPLOY_BRANCH}
+            fi
+          '
+          echo ">>> Setting permissions as root"
+          chmod -R 777 ${DEPLOY_PATH}/storage/ ${DEPLOY_PATH}/bootstrap/
+          sudo -u ${DEPLOY_USER} bash -lc '
+            set -e
+            cd ${DEPLOY_PATH}
+            if [ ! -d vendor ]; then
+              echo ">>> First deploy: running composer update"
+              composer update --no-interaction --no-scripts
+            else
+              echo ">>> Running composer dump-autoload"
+              composer dump-autoload
+            fi
+            echo ">>> Deployed commit: \$(git rev-parse --short HEAD)"
+          '
+          EOF
+          )
+
+          PARAMS=$(jq -n --arg cmd "$REMOTE_SCRIPT" '{commands: [$cmd]}')
+
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy ${REPO_NAME} (${GITHUB_SHA::7})" \
+            --parameters "$PARAMS" \
+            --timeout-seconds 600 \
+            --query "Command.CommandId" --output text)
+
+          echo "SSM Command: $CMD_ID"
+
+          aws ssm wait command-executed \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "Status" --output text)
+
+          echo "===== SERVER OUTPUT ====="
+          aws ssm get-command-invocation \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "StandardOutputContent" --output text
+
+          ERR=$(aws ssm get-command-invocation \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "StandardErrorContent" --output text)
+          [ -n "$ERR" ] && { echo "===== STDERR ====="; echo "$ERR"; }
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "::error::Deployment failed with status: $STATUS"
+            exit 1
+          fi
+          echo "✅ ${REPO_NAME} deployed to ${DEPLOY_PATH} successfully"

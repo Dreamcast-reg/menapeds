@@ -1,0 +1,89 @@
+# Laravel core folders
+/vendor/
+/node_modules/
+.env
+.env.*
+.env.*.backup
+.env.backup
+.env.example.local
+.env.testing
+
+# Laravel specific
+/public/storage
+/storage/*.key
+/storage/oauth-private.key
+/storage/oauth-public.key
+/storage/debugbar
+/storage/logs
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/storage/app/public/*
+/storage/*.log
+
+# Laravel cache (bootstrap)
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
+
+# Laravel Telescope & Horizon
+storage/telescope/*
+storage/horizon/*
+
+# Laravel IDE Helper
+_ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+
+# Laravel Mix / Vite
+/public/hot
+/public/mix-manifest.json
+/public/build
+/build/
+
+# Composer
+composer.lock
+
+# NPM / Yarn / PNPM
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# PHPUnit
+.phpunit.result.cache
+coverage/
+
+# IDEs / Editors
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Icon?
+ehthumbs.db
+Desktop.ini
+
+# Local databases
+*.sqlite
+*.sqlite3
+
+# Docker / Sail
+docker-compose.override.yml
+docker-compose.local.yml
+sail
+vendor-bin/
+
+# Misc
+*.log
+*.cache
+*.pid
+*.seed
+*.gz
+*.zip
+*.tar
+*.tgz
+!.env.example
