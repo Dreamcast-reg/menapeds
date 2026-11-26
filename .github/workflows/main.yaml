@@ -1,22 +1,20 @@
-name: Deployment of MENAPEDS Summit Registration
+name: Deployment of Production Code (MENAPEDS)
 
 # ──────────────────────────────────────────────────────────────
 #  HOW TO USE (for developers):
-#  1. Copy base code into a new blank repo
-#  2. Keep this file at .github/workflows/deploy.yml
-#  3. Set ALL variables in the single env: block below
-#  4. Push to `staging` and `production` branch → project auto-deploys to respective server with desired configurations
+#  1. Set ALL variables in the single env: block below
+#  2. Push to `production` branch → project auto-deploys
 #
-#  First push  → creates DEPLOY_PATH, clones repo, composer update
-#  Next pushes → git pull + composer dump-autoload
+#  First push  → creates DEPLOY_PATH, clones repo, composer install
+#  Next pushes → git pull + composer install (from composer.lock)
 #
+#  After the first deploy, create .env on the server and open
+#  /run-migrations once.
 # ──────────────────────────────────────────────────────────────
 
-# Push trigger disabled until DEPLOY_PATH / INSTANCE_ID are set for MENAPEDS.
-# Re-enable with:
-#   push:
-#     branches: [ main ]
 on:
+  push:
+    branches: [ production ]
   workflow_dispatch:
 
 concurrency:
@@ -34,9 +32,9 @@ env:
   # ════════════════════════════════════════════════════════════
   INSTANCE_ID: i-031971878a276f340     # Staging → i-0980a8bbd3b6a0be6 | Production → i-031971878a276f340
   REPO_NAME: Dreamcast-reg/menapeds   # GitHub repo (org/repo-name)
-  DEPLOY_PATH: /home/live_event/smart-registration/metabolic-disease-summit-registration.menapedsociety.org   # FULL deploy path
+  DEPLOY_PATH: /home/live_event/smart-registration/registration.vehub.live/menapeds   # FULL deploy path
   DEPLOY_USER: live_event    # staging → staging_registration | production → live_event
-  DEPLOY_BRANCH: main               # branch to deploy
+  DEPLOY_BRANCH: production               # branch to deploy
   AWS_REGION: ap-south-1
   ROLE_ARN: arn:aws:iam::852134384468:role/GitHubActions-SSM-Webcontxt-Github
 
@@ -50,6 +48,7 @@ jobs:
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-skip-session-tagging: true
 
       - name: Deploy via SSM
         run: |
@@ -78,13 +77,8 @@ jobs:
           sudo -u ${DEPLOY_USER} bash -lc '
             set -e
             cd ${DEPLOY_PATH}
-            if [ ! -d vendor ]; then
-              echo ">>> First deploy: running composer update"
-              composer update --no-interaction --no-scripts
-            else
-              echo ">>> Running composer dump-autoload"
-              composer dump-autoload
-            fi
+            echo ">>> Running composer install (from composer.lock)"
+            composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
             echo ">>> Deployed commit: \$(git rev-parse --short HEAD)"
           '
           EOF

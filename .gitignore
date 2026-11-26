@@ -42,7 +42,6 @@ _ide_helper_models.php
 /build/
 
 # Composer
-composer.lock
 
 # NPM / Yarn / PNPM
 npm-debug.log*
