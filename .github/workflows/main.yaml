@@ -32,7 +32,7 @@ env:
   # ════════════════════════════════════════════════════════════
   INSTANCE_ID: i-031971878a276f340     # Staging → i-0980a8bbd3b6a0be6 | Production → i-031971878a276f340
   REPO_NAME: Dreamcast-reg/menapeds   # GitHub repo (org/repo-name)
-  DEPLOY_PATH: /home/live_event/smart-registration/registration.vehub.live/menapeds   # FULL deploy path
+  DEPLOY_PATH: /home/live_event/smart-registration/metabolic-disease-summit-registration.menapedsociety.org   # FULL deploy path
   DEPLOY_USER: live_event    # staging → staging_registration | production → live_event
   DEPLOY_BRANCH: production               # branch to deploy
   AWS_REGION: ap-south-1
