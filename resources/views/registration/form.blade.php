@@ -45,7 +45,7 @@
             </div>
 
             <!-- Main Form Card Details -->
-            <div class="px-5 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8">
+            <div class="pt-5 pb-6 sm:pt-7 sm:pb-8">
 
                 @php
                     $selectedCategoryName = $selectedCategory['name'] ?? ($selectedCategory['title'] ?? 'Registration');
@@ -78,14 +78,14 @@
 
                 <!-- <div class="h-px bg-neutral-200 my-8"></div> -->
 
-                <section class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 items-start">
+                <section class="grid grid-cols-1 gap-8 items-start">
                     <div>
                         <h2 class="text-[26px] sm:text-[32px] font-bold leading-tight tracking-[-0.03em] text-[#0a0a0a]">
                             {{ ($selectedCategory['category_name'] ?? 'Delegate') . ' Registration' }}
                         </h2>
 
                         <!-- Combined Form Card container -->
-                        <div class="rounded-xl p-4 shadow-sm sm:p-[17px] mt-6 bg-[#ededee]">
+                        <div class="rounded-xl p-4 shadow-sm sm:p-6 mt-6 bg-[#ededee]">
                             <div class="flex items-center gap-3">
                                 <div class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -124,10 +124,34 @@
                             </div>
 
                             <!-- Dynamic Registration Form -->
-                            <form id="conclaveRegistrationForm" class="mt-5 space-y-5">
+                            @php
+                                // Short inputs sit two per row on larger screens; options, uploads,
+                                // dependent and long-label fields span the full row. An unpaired
+                                // short field stretches to full width so no row is left half empty.
+                                $formFields = array_values(array_map(function ($f) {
+                                    $t = $f['type'] ?? 'text';
+                                    $f['_wide'] = in_array($t, ['radio', 'checkbox', 'textarea', 'image'], true)
+                                        || in_array($f['validationAs'] ?? null, ['profile_picture', 'image'], true)
+                                        || isset($f['depends_on'])
+                                        || mb_strlen(strip_tags($f['label'] ?? '')) > 38;
+                                    return $f;
+                                }, $fields));
+                                $run = 0;
+                                foreach ($formFields as $i => $f) {
+                                    if ($f['_wide']) {
+                                        if ($run % 2 === 1) $formFields[$i - 1]['_wide'] = true;
+                                        $run = 0;
+                                    } else {
+                                        $run++;
+                                    }
+                                }
+                                if ($run % 2 === 1) $formFields[count($formFields) - 1]['_wide'] = true;
+                            @endphp
+
+                            <form id="conclaveRegistrationForm" class="mt-5 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
                                 @csrf
 
-                                @foreach ($fields as $field)
+                                @foreach ($formFields as $field)
                                     @php
                                         $name = $field['name'];
                                         $label = $field['label'] ?? ucfirst($name);
@@ -136,12 +160,12 @@
                                         $placeholder = $field['placeholder'] ?? '';
                                     @endphp
 
-                                    <div class="field-wrapper text-left @if (isset($field['depends_on'])) hidden @endif"
+                                    <div class="field-wrapper text-left {{ $field['_wide'] ? 'sm:col-span-2' : '' }} @if (isset($field['depends_on'])) hidden @endif"
                                         @if (isset($field['depends_on'])) data-depends-on="{{ $field['depends_on'] }}"
                                         data-depends-value="{{ $field['depends_value'] }}" @endif>
 
                                         @if ($type !== 'checkbox' || (isset($field['options']) && is_array($field['options']) && count($field['options']) > 0))
-                                            <label class="text-[14px] font-normal text-gray-900">{!! $label !!}
+                                            <label class="block text-[14px] font-medium text-gray-900">{!! $label !!}
                                                 @if ($required || isset($field['depends_on']))
                                                     *
                                                 @endif
@@ -413,7 +437,13 @@
                                                 </div>
                                             </div>
                                         @elseif($type === 'radio')
-                                            <div class="flex flex-col gap-2.5 mt-2 text-sm text-gray-900">
+                                            @php
+                                                // Short options (Dr./Mr./Ms.) go in one row; longer ones in a 2-column grid.
+                                                $shortOptions = collect($field['options'] ?? [])->every(
+                                                    fn($o) => mb_strlen((string) (is_array($o) ? $o['text'] ?? ($o['value'] ?? '') : $o)) <= 22,
+                                                );
+                                            @endphp
+                                            <div class="mt-2 text-sm text-gray-900 {{ $shortOptions ? 'flex flex-wrap gap-3' : 'grid grid-cols-1 gap-3 sm:grid-cols-2' }}">
                                                 @if (isset($field['options']) && is_array($field['options']))
                                                     @foreach ($field['options'] as $index => $option)
                                                         @php
@@ -463,15 +493,15 @@
                                                                     'Venture off the beaten path to discover the hidden beauty of Lake Turano and its surrounding countryside.';
                                                             }
                                                         @endphp
-                                                        <div class="flex items-center gap-3">
+                                                        <div class="flex items-center gap-1 {{ $shortOptions ? 'min-w-[90px] flex-1 sm:min-w-[130px] sm:flex-none' : '' }}">
                                                             <label for="{{ $radioId }}"
-                                                                class="flex items-center gap-3 text-sm font-normal text-gray-900 cursor-pointer">
+                                                                class="flex min-h-[48px] flex-1 items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-normal text-gray-900 cursor-pointer transition-all hover:border-neutral-400 has-[:checked]:border-black has-[:checked]:ring-1 has-[:checked]:ring-black">
                                                                 <input type="radio" id="{{ $radioId }}"
                                                                     name="{{ $name }}"
                                                                     value="{{ $optValue }}"
                                                                     {{ $required ? 'required' : '' }}
-                                                                    class="h-5 w-5 border-neutral-200 text-black focus:ring-black" />
-                                                                <span>{{ $optText }}</span>
+                                                                    class="h-[18px] w-[18px] shrink-0 cursor-pointer accent-black" />
+                                                                <span class="{{ $shortOptions ? 'whitespace-nowrap' : '' }}">{{ $optText }}</span>
                                                             </label>
                                                             @if ($hasInfo)
                                                                 <button type="button"
@@ -496,7 +526,7 @@
                                             </div>
                                         @elseif($type === 'checkbox')
                                             @if (isset($field['options']) && is_array($field['options']) && count($field['options']) > 0)
-                                                <div class="flex flex-col gap-2.5 mt-2">
+                                                <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                     @foreach ($field['options'] as $index => $option)
                                                         @php
                                                             $optValue = is_array($option)
@@ -508,22 +538,22 @@
                                                             $checkboxId = $name . '_' . $index;
                                                         @endphp
                                                         <label for="{{ $checkboxId }}"
-                                                            class="flex items-start gap-3 text-sm font-normal text-gray-900 cursor-pointer">
+                                                            class="flex min-h-[48px] items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-normal text-gray-900 cursor-pointer transition-all hover:border-neutral-400 has-[:checked]:border-black has-[:checked]:ring-1 has-[:checked]:ring-black">
                                                             <input type="checkbox" id="{{ $checkboxId }}"
                                                                 name="{{ $name }}[]" value="{{ $optValue }}"
-                                                                class="mt-1 h-5 w-5 rounded border-neutral-200 text-black focus:ring-black" />
+                                                                class="h-[18px] w-[18px] shrink-0 rounded cursor-pointer accent-black" />
                                                             <span>{{ $optText }}</span>
                                                         </label>
                                                     @endforeach
                                                 </div>
                                             @else
-                                                <div class="mt-2">
+                                                <div>
                                                     <label for="{{ $name }}"
-                                                        class="flex items-center gap-2 text-[15px] font-normal text-gray-900 cursor-pointer">
+                                                        class="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-[14px] leading-relaxed font-normal text-gray-900 cursor-pointer transition-all hover:border-neutral-400 has-[:checked]:border-black">
                                                         <input type="checkbox" id="{{ $name }}"
                                                             name="{{ $name }}" value="1"
                                                             {{ $required ? 'required' : '' }}
-                                                            class="h-[18px] w-[18px] shrink-0 rounded-full border-2 border-neutral-300 text-black focus:ring-black focus:ring-offset-0" />
+                                                            class="mt-0.5 h-[18px] w-[18px] shrink-0 rounded cursor-pointer accent-black" />
                                                         <span>{!! $label !!}@if ($required || isset($field['depends_on']))
                                                                 *
                                                             @endif
@@ -548,7 +578,7 @@
                                 @endforeach
 
                                 <!-- Submit Button aligned to the right matching the reference layout -->
-                                <div class="mt-8 flex justify-end">
+                                <div class="mt-3 flex justify-end sm:col-span-2">
                                     <button type="submit" id="submitBtn"
                                         class="flex h-12 items-center gap-2 rounded-lg bg-black px-6 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:opacity-50">
                                         Submit
